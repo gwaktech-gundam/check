@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>8월 마음건강 출석부</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 50: '#fdf2f8', 100: '#fce7f3', 500: '#ec4899', 600: '#db2777' },
+                        insta: { bg: '#fafafa', card: '#ffffff', border: '#dbdbdb', text: '#262626', secondary: '#8e8e8e' }
+                    },
+                    boxShadow: { 'soft': '0 4px 12px rgba(0,0,0,0.05)', 'float': '0 10px 30px rgba(0,0,0,0.08)' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #fafafa; color: #262626; -webkit-tap-highlight-color: transparent; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Custom Range Slider Styling */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%;
+            background: #ffffff; border: 2px solid #db2777; cursor: pointer;
+            margin-top: -8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:active { transform: scale(1.1); }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 8px; cursor: pointer; background: #e5e7eb; border-radius: 4px;
+        }
+        /* Custom Radio/Chip selection */
+        .chip-input:checked + .chip-label {
+            background-color: #fdf2f8; border-color: #ec4899; color: #db2777; font-weight: 600;
+        }
+        .emotion-input:checked + .emotion-label {
+            background-color: #f3f4f6; border-color: #9ca3af; transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .loader {
+            border: 3px solid #f3f3f3; border-radius: 50%; border-top: 3px solid #ec4899;
+            width: 24px; height: 24px; -webkit-animation: spin 1s linear infinite; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .fade-in { animation: fadeIn 0.4s ease-in-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Custom Modal -->
+    <div id="customModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 hidden transition-opacity">
+        <div class="bg-white rounded-2xl w-11/12 max-w-sm p-6 shadow-float text-center transform scale-95 transition-transform duration-300">
+            <h3 id="modalTitle" class="text-lg font-bold text-gray-800 mb-2">알림</h3>
+            <p id="modalMessage" class="text-gray-600 mb-6 text-sm"></p>
+            <button onclick="closeModal()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-medium py-3 rounded-xl transition-colors">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container (App mimics a mobile card) -->
+    <div class="w-full max-w-md bg-white rounded-[2rem] shadow-soft overflow-hidden border border-insta-border relative min-h-[600px] flex flex-col">
+        
+        <!-- Header -->
+        <div class="bg-white px-6 py-5 border-b border-gray-100 sticky top-0 z-10 flex items-center justify-center">
+            <h1 class="text-lg font-semibold text-insta-text tracking-tight">8월 마음건강 출석부 ✨</h1>
+        </div>
+
+        <!-- View 1: Login (Password) -->
+        <div id="loginView" class="p-8 flex-1 flex flex-col justify-center items-center fade-in">
+            <div class="w-16 h-16 bg-brand-50 rounded-full flex items-center justify-center mb-6">
+                <svg class="w-8 h-8 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                </svg>
+            </div>
+            <h2 class="text-xl font-bold mb-2">오늘의 암호</h2>
+            <p class="text-sm text-insta-secondary mb-8 text-center">선생님이 알려주신 오늘의 암호를 입력하고<br>출석부를 시작하세요.</p>
+            
+            <input type="password" id="passwordInput" placeholder="암호를 입력하세요" 
+                   class="w-full text-center px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all mb-4 text-lg">
+            
+            <button id="loginBtn" onclick="verifyPassword()" class="w-full bg-brand-500 text-white font-medium py-3.5 rounded-xl hover:bg-brand-600 transition-colors flex justify-center items-center h-[52px]">
+                <span id="loginBtnText">시작하기</span>
+                <div id="loginSpinner" class="loader hidden"></div>
+            </button>
+        </div>
+
+        <!-- View 2: Main Form -->
+        <div id="formView" class="p-6 flex-1 hidden flex-col overflow-y-auto hide-scrollbar fade-in pb-24">
+            
+            <!-- Student Info -->
+            <div class="flex gap-3 mb-8">
+                <div class="flex-1">
+                    <label class="block text-xs font-semibold text-insta-secondary mb-1.5 uppercase tracking-wider">학번</label>
+                    <div class="relative">
+                        <select id="studentId" class="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-700 py-3 px-4 pr-8 rounded-xl leading-tight focus:outline-none focus:bg-white focus:border-brand-500 transition-colors" onchange="validateForm()">
+                            <option value="">선택</option>
+                            <!-- Options populated via JS -->
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
+                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex-1">
+                    <label class="block text-xs font-semibold text-insta-secondary mb-1.5 uppercase tracking-wider">이름</label>
+                    <input type="text" id="studentName" placeholder="홍길동" class="w-full bg-gray-50 border border-gray-200 text-gray-700 py-3 px-4 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 transition-colors" oninput="validateForm()">
+                </div>
+            </div>
+
+            <!-- Heart Temperature -->
+            <div class="mb-10 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                <label class="block text-sm font-bold text-gray-800 mb-4 flex justify-between items-end">
+                    <span>🌡️ 현재 마음의 온도</span>
+                    <span id="tempValue" class="text-2xl font-bold text-brand-500">50°C</span>
+                </label>
+                <div class="relative pt-2">
+                    <input type="range" id="temperature" min="1" max="100" value="50" class="w-full" oninput="updateTemperature(this.value); validateForm()">
+                    <div class="flex justify-between text-xs text-gray-400 mt-2">
+                        <span>차가움 (1°)</span>
+                        <span>따뜻함 (100°)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Physical Signals -->
+            <div class="mb-10">
+                <label class="block text-sm font-bold text-gray-800 mb-3">몸에서 보내는 신호가 있나요? 🩺</label>
+                <div class="flex flex-wrap gap-2" id="physicalGroup">
+                    <!-- Checkboxes generated by JS -->
+                </div>
+            </div>
+
+            <!-- Emotion -->
+            <div class="mb-10">
+                <label class="block text-sm font-bold text-gray-800 mb-3">지금 나의 핵심 감정은? 💭</label>
+                <div class="grid grid-cols-3 gap-3" id="emotionGroup">
+                    <!-- Checkboxes generated by JS -->
+                </div>
+            </div>
+
+            <!-- Comfort Method (Exactly 5 chars) -->
+            <div class="mb-10 bg-brand-50 rounded-2xl p-5 border border-brand-100">
+                <label class="block text-sm font-bold text-gray-800 mb-2">나를 다독일 방법 💌</label>
+                <p class="text-xs text-brand-600 mb-3">공백 제외 <b>정확히 5글자</b>로 나에게 필요한 위로를 적어주세요.</p>
+                <input type="text" id="comfortMethod" placeholder="예: 맛있는거먹자" 
+                       class="w-full bg-white border border-brand-200 text-gray-800 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-400 transition-all"
+                       oninput="checkComfortLength()">
+                <div id="comfortError" class="text-xs text-red-500 mt-2 hidden font-medium flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                    <span>공백 제외 5글자로 입력해주세요. (현재 <span id="charCount">0</span>글자)</span>
+                </div>
+                <div id="comfortSuccess" class="text-xs text-green-600 mt-2 hidden font-medium flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                    <span>완벽해요!</span>
+                </div>
+            </div>
+
+            <!-- Self Love Practice -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-800 mb-3">오늘의 자기사랑 실천 미션 💖</label>
+                <div class="flex flex-col gap-2" id="practiceGroup">
+                    <!-- Checkboxes generated by JS -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Submit Footer -->
+        <div id="submitFooter" class="hidden absolute bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-md border-t border-gray-100">
+            <button id="submitBtn" onclick="submitData()" disabled 
+                    class="w-full bg-brand-500 text-white font-bold py-4 rounded-xl disabled:bg-gray-200 disabled:text-gray-400 transition-all flex justify-center items-center h-[56px] shadow-sm disabled:shadow-none">
+                <span id="submitBtnText">등교하기 🎒</span>
+                <div id="submitSpinner" class="loader hidden"></div>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // [중요] 여기에 구글 앱스 스크립트 배포 URL을 넣으세요!
+        // ==========================================
+        const GAS_URL = 'https://script.google.com/macros/s/AKfycbzeBvAo-Upbj7_OnZdNiAJAOMuPuQX-I8Z_Fpgl8PHJbpJkf3lR4aCCyMNAB-2uvBoOaw/exec';
+        
+        // Data Options
+        const physicalOptions = ['두통', '소화불량', '어지러움', '근육 긴장', '가슴 두근거림', '특별한 증상 없음'];
+        const emotionOptions = [
+            { label: '기쁨', emoji: '😊' }, { label: '슬픔', emoji: '😢' }, 
+            { label: '화남', emoji: '😠' }, { label: '불안', emoji: '😰' }, 
+            { label: '피곤', emoji: '😴' }, { label: '무덤덤', emoji: '😐' }
+        ];
+        const practiceOptions = ['충분한 수면', '좋아하는 음악 듣기', '산책하기', '친구와 대화하기', '맛있는 음식 먹기', '혼자만의 시간 갖기'];
+        
+        let validPassword = "";
+
+        // UI Helpers
+        function showModal(title, message) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMessage').innerText = message;
+            const modal = document.getElementById('customModal');
+            modal.classList.remove('hidden');
+            // Animate pop
+            const content = modal.querySelector('div');
+            setTimeout(() => content.classList.replace('scale-95', 'scale-100'), 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            const content = modal.querySelector('div');
+            content.classList.replace('scale-100', 'scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        function initApp() {
+            // Populate Student IDs (21001 to 21033)
+            const select = document.getElementById('studentId');
+            for (let i = 21001; i <= 21033; i++) {
+                const opt = document.createElement('option');
+                opt.value = i; opt.innerText = i;
+                select.appendChild(opt);
+            }
+
+            // Populate Physical Signals
+            const pGroup = document.getElementById('physicalGroup');
+            physicalOptions.forEach((opt, idx) => {
+                const id = `phys_${idx}`;
+                pGroup.innerHTML += `
+                    <div>
+                        <input type="radio" name="physical" id="${id}" value="${opt}" class="hidden chip-input" onchange="validateForm()">
+                        <label for="${id}" class="chip-label block border border-gray-200 text-gray-600 bg-white px-4 py-2 rounded-full text-sm cursor-pointer transition-colors select-none">
+                            ${opt}
+                        </label>
+                    </div>`;
+            });
+
+            // Populate Emotions
+            const eGroup = document.getElementById('emotionGroup');
+            emotionOptions.forEach((opt, idx) => {
+                const id = `emo_${idx}`;
+                eGroup.innerHTML += `
+                    <div class="text-center">
+                        <input type="radio" name="emotion" id="${id}" value="${opt.emoji}${opt.label}" class="hidden emotion-input" onchange="validateForm()">
+                        <label for="${id}" class="emotion-label flex flex-col items-center justify-center border border-gray-100 bg-white p-3 rounded-2xl cursor-pointer transition-all select-none">
+                            <span class="text-2xl mb-1">${opt.emoji}</span>
+                            <span class="text-xs font-medium text-gray-700">${opt.label}</span>
+                        </label>
+                    </div>`;
+            });
+
+            // Populate Practices
+            const prGroup = document.getElementById('practiceGroup');
+            practiceOptions.forEach((opt, idx) => {
+                const id = `prac_${idx}`;
+                prGroup.innerHTML += `
+                    <label for="${id}" class="flex items-center p-3 border border-gray-100 rounded-xl bg-white cursor-pointer hover:bg-gray-50 transition-colors select-none">
+                        <input type="radio" name="practice" id="${id}" value="${opt}" class="w-4 h-4 text-brand-500 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2" onchange="validateForm()">
+                        <span class="ml-3 text-sm font-medium text-gray-700">${opt}</span>
+                    </label>`;
+            });
+            
+            updateTemperature(50);
+        }
+
+        function updateTemperature(val) {
+            document.getElementById('tempValue').innerText = val + '°C';
+            // Update track background color dynamically
+            const track = document.getElementById('temperature');
+            const percent = (val - track.min) / (track.max - track.min) * 100;
+            track.style.background = `linear-gradient(to right, #ec4899 0%, #ec4899 ${percent}%, #e5e7eb ${percent}%, #e5e7eb 100%)`;
+        }
+
+        function checkComfortLength() {
+            const input = document.getElementById('comfortMethod').value;
+            // Remove all spaces to count real characters
+            const noSpaceStr = input.replace(/\s/g, '');
+            const length = noSpaceStr.length;
+            
+            document.getElementById('charCount').innerText = length;
+            
+            const err = document.getElementById('comfortError');
+            const suc = document.getElementById('comfortSuccess');
+            
+            if (input.length > 0) {
+                if (length !== 5) {
+                    err.classList.remove('hidden');
+                    suc.classList.add('hidden');
+                } else {
+                    err.classList.add('hidden');
+                    suc.classList.remove('hidden');
+                }
+            } else {
+                err.classList.add('hidden');
+                suc.classList.add('hidden');
+            }
+            
+            validateForm();
+        }
+
+        function validateForm() {
+            const studentId = document.getElementById('studentId').value;
+            const studentName = document.getElementById('studentName').value.trim();
+            const physical = document.querySelector('input[name="physical"]:checked');
+            const emotion = document.querySelector('input[name="emotion"]:checked');
+            const practice = document.querySelector('input[name="practice"]:checked');
+            
+            const comfortInput = document.getElementById('comfortMethod').value;
+            const comfortLen = comfortInput.replace(/\s/g, '').length;
+
+            const isValid = studentId !== "" && studentName !== "" && 
+                            physical && emotion && practice && 
+                            (comfortLen === 5);
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = !isValid;
+        }
+
+        async function verifyPassword() {
+            if(!GAS_URL) {
+                showModal("설정 오류", "코드 하단의 GAS_URL 변수에 스크립트 배포 주소를 입력해주세요.");
+                return;
+            }
+
+            const pwd = document.getElementById('passwordInput').value;
+            if(!pwd) {
+                showModal("안내", "암호를 입력해주세요.");
+                return;
+            }
+
+            setLoading('login', true);
+
+            try {
+                const response = await fetch(GAS_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'verify', password: pwd }),
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' } // Bypasses CORS preflight
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    validPassword = pwd;
+                    // Transition to form
+                    document.getElementById('loginView').classList.add('hidden');
+                    document.getElementById('formView').classList.remove('hidden');
+                    document.getElementById('formView').classList.add('flex');
+                    document.getElementById('submitFooter').classList.remove('hidden');
+                } else {
+                    showModal("실패", result.message || "암호가 틀렸습니다.");
+                }
+            } catch (error) {
+                showModal("오류", "서버와 통신할 수 없습니다. 다시 시도해주세요.");
+                console.error(error);
+            } finally {
+                setLoading('login', false);
+            }
+        }
+
+        async function submitData() {
+            setLoading('submit', true);
+
+            const data = {
+                action: 'submit',
+                password: validPassword,
+                studentId: document.getElementById('studentId').value,
+                studentName: document.getElementById('studentName').value.trim(),
+                temperature: document.getElementById('temperature').value,
+                physical: document.querySelector('input[name="physical"]:checked').value,
+                emotion: document.querySelector('input[name="emotion"]:checked').value,
+                comfort: document.getElementById('comfortMethod').value.trim(),
+                practice: document.querySelector('input[name="practice"]:checked').value
+            };
+
+            try {
+                const response = await fetch(GAS_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(data),
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showModal("출석 완료 🎉", "오늘 하루도 멋지게 시작해봐요!\n" + result.message);
+                    // Reset or block re-submit
+                    document.getElementById('submitBtn').disabled = true;
+                    document.getElementById('submitBtnText').innerText = "제출 완료";
+                } else {
+                    showModal("실패", result.message || "데이터 저장에 실패했습니다.");
+                }
+            } catch (error) {
+                showModal("오류", "서버와 통신 중 오류가 발생했습니다.");
+                console.error(error);
+            } finally {
+                setLoading('submit', false);
+            }
+        }
+
+        function setLoading(type, isLoading) {
+            const btn = document.getElementById(type + 'Btn');
+            const text = document.getElementById(type + 'BtnText');
+            const spinner = document.getElementById(type + 'Spinner');
+            
+            if (isLoading) {
+                btn.disabled = true;
+                text.classList.add('hidden');
+                spinner.classList.remove('hidden');
+            } else {
+                btn.disabled = false;
+                text.classList.remove('hidden');
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // Initialize on load
+        window.onload = initApp;
+    </script>
+</body>
+</html>
